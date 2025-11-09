@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Manager - Sales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .urdu { font-family: 'Noto Nastaliq Urdu', serif; }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+        .cart-item { transition: all 0.3s ease; }
+        .cart-item:hover { background-color: #f9fafb; }
+        .payment-method { transition: all 0.2s ease; }
+        .payment-method.selected { background-color: #f97316; color: white; }
+        .scanner-simulation { 
+            background: linear-gradient(90deg, transparent, rgba(249, 115, 22, 0.3), transparent);
+            animation: scan 2s infinite;
+        }
+        @keyframes scan { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        .receipt-animation { animation: slideInRight 0.3s ease-out; }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .pulse-dot { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-xl font-bold text-slate-800">Business Manager</h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="langToggle" class="px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+                        🌐 English
+                    </button>
+                    <div class="flex space-x-2">
+                        <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Dashboard</a>
+                        <a href="inventory.html" class="px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Inventory</a>
+                        <a href="sales.html" class="px-3 py-2 rounded-md text-sm font-medium bg-orange-500 text-white">Sales</a>
+                        <a href="customers.html" class="px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Customers</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <div class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900" id="salesTitle">Sales & Transactions</h1>
+                    <p class="mt-2 text-gray-600" id="salesSubtitle">Record sales, manage transactions, and generate invoices</p>
+                </div>
+                <div class="mt-4 md:mt-0 flex space-x-3">
+                    <button id="newSaleBtn" class="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg font-semibold shadow-lg card-hover">
+                        🛒 New Sale
+                    </button>
+                    <button id="viewTransactionsBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold shadow-lg card-hover">
+                        📋 Transactions
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Sales Entry Panel -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-6" id="quickSaleTitle">Quick Sale Entry</h3>
+                    
+                    <!-- Barcode Scanner Simulation -->
+                    <div class="mb-6 p-4 bg-gray-100 rounded-lg">
+                        <div class="flex items-center justify-between mb-3">
+                            <label class="text-sm font-medium text-gray-700">Scan or Search Item</label>
+                            <div class="flex items-center space-x-2">
+                                <div class="pulse-dot w-2 h-2 bg-green-500 rounded-full"></div>
+                                <span class="text-xs text-gray-500">Scanner Ready</span>
+                            </div>
+                        </div>
+                        <div class="relative">
+                            <input type="text" id="itemSearch" placeholder="Type item name or scan barcode..." 
+                                   class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 pr-12">
+                            <div class="scanner-simulation absolute inset-0 rounded-lg pointer-events-none"></div>
+                            <button type="button" class="absolute right-2 top-2 p-1 text-gray-400 hover:text-gray-600">
+                                📷
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Item Selection -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Available Items</label>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3" id="availableItems">
+                            <!-- Items will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Customer Selection -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Customer</label>
+                        <div class="flex space-x-2">
+                            <select id="customerSelect" class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                                <option value="">Select Customer</option>
+                                <option value="ahmed">Ahmed Mobile Shop</option>
+                                <option value="fatima">Fatima Electronics</option>
+                                <option value="karim">Karim Traders</option>
+                                <option value="new">+ Add New Customer</option>
+                            </select>
+                            <button type="button" id="addCustomerQuickBtn" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">
+                                ➕
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Payment Method</label>
+                        <div class="grid grid-cols-3 gap-3">
+                            <button type="button" class="payment-method p-3 border border-gray-300 rounded-lg text-center hover:bg-gray-50 selected" data-method="cash">
+                                <div class="text-2xl mb-1">💵</div>
+                                <div class="text-sm font-medium">Cash</div>
+                            </button>
+                            <button type="button" class="payment-method p-3 border border-gray-300 rounded-lg text-center hover:bg-gray-50" data-method="credit">
+                                <div class="text-2xl mb-1">💳</div>
+                                <div class="text-sm font-medium">Credit</div>
+                            </button>
+                            <button type="button" class="payment-method p-3 border border-gray-300 rounded-lg text-center hover:bg-gray-50" data-method="online">
+                                <div class="text-2xl mb-1">📱</div>
+                                <div class="text-sm font-medium">Online</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cart & Summary -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-lg p-6 sticky top-24">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">🛒 Shopping Cart</h3>
+                    
+                    <div id="cartItems" class="space-y-3 mb-6 max-h-64 overflow-y-auto">
+                        <div class="text-center text-gray-500 py-8">
+                            <div class="text-4xl mb-2">🛒</div>
+                            <p>Cart is empty</p>
+                            <p class="text-sm">Add items to start sale</p>
+                        </div>
+                    </div>
+
+                    <!-- Cart Summary -->
+                    <div class="border-t pt-4">
+                        <div class="space-y-2 mb-4">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Subtotal:</span>
+                                <span class="font-medium" id="subtotal">₨ 0.00</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Tax (13%):</span>
+                                <span class="font-medium" id="tax">₨ 0.00</span>
+                            </div>
+                            <div class="flex justify-between text-lg font-bold text-orange-600 border-t pt-2">
+                                <span>Total:</span>
+                                <span id="totalAmount">₨ 0.00</span>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="space-y-2">
+                            <button id="completeSaleBtn" class="w-full bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg font-semibold disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                ✓ Complete Sale
+                            </button>
+                            <button id="holdSaleBtn" class="w-full bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg font-medium">
+                                ⏸️ Hold Sale
+                            </button>
+                            <button id="clearCartBtn" class="w-full border border-red-300 text-red-600 hover:bg-red-50 py-2 rounded-lg font-medium">
+                                🗑️ Clear Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="mt-8">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-lg font-semibold text-gray-800">Recent Transactions</h3>
+                    <div class="flex space-x-2">
+                        <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm hover:bg-gray-300">Today</button>
+                        <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm hover:bg-gray-300">This Week</button>
+                        <button class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg text-sm hover:bg-gray-300">This Month</button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Transaction ID</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Items</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Payment</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTable" class="bg-white divide-y divide-gray-200">
+                            <!-- Transactions will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales Analytics -->
+        <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Daily Sales Trend</h3>
+                <div id="dailySalesChart" style="height: 300px;"></div>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Payment Method Distribution</h3>
+                <div id="paymentChart" style="height: 300px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receiptModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full max-h-screen overflow-y-auto">
+            <div class="p-6">
+                <div class="text-center mb-4">
+                    <h3 class="text-lg font-semibold">Sale Receipt</h3>
+                    <p class="text-sm text-gray-500">Transaction #TXN-<span id="receiptNumber">0001</span></p>
+                </div>
+                
+                <div id="receiptContent" class="receipt-animation">
+                    <div class="text-center mb-4">
+                        <div class="text-2xl font-bold">🏪 Your Business</div>
+                        <div class="text-sm text-gray-600">Local Business Manager</div>
+                        <div class="text-sm text-gray-600">Date: <span id="receiptDate"></span></div>
+                    </div>
+                    
+                    <div class="border-t border-b py-2 mb-4">
+                        <div class="flex justify-between text-sm">
+                            <span>Customer:</span>
+                            <span id="receiptCustomer"></span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span>Payment:</span>
+                            <span id="receiptPayment"></span>
+                        </div>
+                    </div>
+                    
+                    <div id="receiptItems" class="space-y-1 mb-4">
+                        <!-- Receipt items will be populated -->
+                    </div>
+                    
+                    <div class="border-t pt-2 space-y-1">
+                        <div class="flex justify-between text-sm">
+                            <span>Subtotal:</span>
+                            <span id="receiptSubtotal"></span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span>Tax:</span>
+                            <span id="receiptTax"></span>
+                        </div>
+                        <div class="flex justify-between font-bold text-lg border-t pt-1">
+                            <span>Total:</span>
+                            <span id="receiptTotal"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex space-x-2 mt-6">
+                    <button id="printReceiptBtn" class="flex-1 bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg">
+                        🖨️ Print
+                    </button>
+                    <button id="shareReceiptBtn" class="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg">
+                        📱 Share
+                    </button>
+                    <button id="closeReceiptBtn" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-white py-8 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-gray-300">&copy; 2024 Business Manager. Empowering local businesses with smart inventory management.</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>

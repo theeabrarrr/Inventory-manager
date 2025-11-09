@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Manager - Customers</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .urdu { font-family: 'Noto Nastaliq Urdu', serif; }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); }
+        .customer-card { transition: all 0.3s ease; border-left: 4px solid transparent; }
+        .customer-card:hover { border-left-color: #f97316; background-color: #fff7ed; }
+        .customer-card.credit-limit { border-left-color: #ef4444; background-color: #fef2f2; }
+        .balance-positive { color: #10b981; }
+        .balance-negative { color: #ef4444; }
+        .balance-zero { color: #6b7280; }
+        .transaction-item { transition: all 0.3s ease; }
+        .transaction-item:hover { background-color: #f9fafb; }
+        .payment-btn { transition: all 0.2s ease; }
+        .payment-btn:hover { transform: scale(1.05); }
+        .credit-progress { transition: width 0.3s ease; }
+        .notification-dot { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0">
+                        <h1 class="text-xl font-bold text-slate-800">Business Manager</h1>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="langToggle" class="px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+                        🌐 English
+                    </button>
+                    <div class="flex space-x-2">
+                        <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Dashboard</a>
+                        <a href="inventory.html" class="px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Inventory</a>
+                        <a href="sales.html" class="px-3 py-2 rounded-md text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">Sales</a>
+                        <a href="customers.html" class="px-3 py-2 rounded-md text-sm font-medium bg-orange-500 text-white">Customers</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <div class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900" id="customersTitle">Customer Ledger</h1>
+                    <p class="mt-2 text-gray-600" id="customersSubtitle">Manage customer accounts, track payments, and view transaction history</p>
+                </div>
+                <div class="mt-4 md:mt-0 flex space-x-3">
+                    <button id="addCustomerBtn" class="bg-green-500 hover:bg-green-600 text-white px-6 py-3 rounded-lg font-semibold shadow-lg card-hover">
+                        ➕ Add Customer
+                    </button>
+                    <button id="exportLedgerBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold shadow-lg card-hover">
+                        📄 Export Ledger
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Customer Stats -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-3xl font-bold text-blue-600" id="totalCustomers">156</div>
+                <div class="text-gray-600 mt-1" id="totalCustomersLabel">Total Customers</div>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-3xl font-bold text-green-600" id="activeCustomers">142</div>
+                <div class="text-gray-600 mt-1" id="activeCustomersLabel">Active Accounts</div>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-3xl font-bold text-orange-600" id="totalReceivable">₨ 245,670</div>
+                <div class="text-gray-600 mt-1" id="totalReceivableLabel">Total Receivable</div>
+            </div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-3xl font-bold text-red-600" id="overdueAccounts">12</div>
+                <div class="text-gray-600 mt-1" id="overdueAccountsLabel">Overdue Accounts</div>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+                <div class="flex-1 max-w-lg">
+                    <div class="relative">
+                        <input type="text" id="customerSearch" placeholder="Search customers..." 
+                               class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <span class="text-gray-400">🔍</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button class="filter-btn px-4 py-2 bg-orange-500 text-white rounded-full text-sm font-medium" data-filter="all">All Customers</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium" data-filter="credit">Has Credit</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium" data-filter="overdue">Overdue</button>
+                    <button class="filter-btn px-4 py-2 bg-gray-200 text-gray-700 rounded-full text-sm font-medium" data-filter="active">Active</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8" id="customerCards">
+            <!-- Customer cards will be dynamically generated -->
+        </div>
+
+        <!-- Customer Details Modal -->
+        <div id="customerDetailModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl max-w-4xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-xl font-semibold" id="customerDetailName">Customer Details</h3>
+                        <button id="closeCustomerDetail" class="text-gray-400 hover:text-gray-600">
+                            ✕
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Customer Info -->
+                        <div class="lg:col-span-1">
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <div class="text-center mb-4">
+                                    <img id="customerDetailImage" src="resources/user-avatars/customer1.jpg" alt="Customer" class="w-20 h-20 rounded-full mx-auto mb-3">
+                                    <h4 class="font-semibold text-lg" id="customerDetailName2">Ahmed Mobile Shop</h4>
+                                    <p class="text-gray-600" id="customerDetailPhone">+92 300 1234567</p>
+                                </div>
+                                
+                                <div class="space-y-3">
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Credit Limit:</span>
+                                        <span class="font-medium" id="customerDetailCreditLimit">₨ 50,000</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Current Balance:</span>
+                                        <span class="font-medium balance-negative" id="customerDetailBalance">-₨ 23,450</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Available Credit:</span>
+                                        <span class="font-medium text-green-600" id="customerDetailAvailableCredit">₨ 26,550</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-gray-600">Last Transaction:</span>
+                                        <span class="font-medium" id="customerDetailLastTransaction">2 days ago</span>
+                                    </div>
+                                </div>
+
+                                <!-- Quick Actions -->
+                                <div class="mt-6 space-y-2">
+                                    <button id="addPaymentBtn" class="w-full bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg font-medium">
+                                        💰 Add Payment
+                                    </button>
+                                    <button id="newTransactionBtn" class="w-full bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-lg font-medium">
+                                        🛒 New Sale
+                                    </button>
+                                    <button id="sendReminderBtn" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-2 rounded-lg font-medium">
+                                        📱 Send Reminder
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Transaction History -->
+                        <div class="lg:col-span-2">
+                            <div class="mb-4">
+                                <h5 class="font-semibold text-lg mb-2">Transaction History</h5>
+                                <div class="flex space-x-2">
+                                    <button class="px-3 py-1 bg-orange-500 text-white rounded-full text-sm">All</button>
+                                    <button class="px-3 py-1 bg-gray-200 text-gray-700 rounded-full text-sm">Sales</button>
+                                    <button class="px-3 py-1 bg-gray-200 text-gray-700 rounded-full text-sm">Payments</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 max-h-96 overflow-y-auto" id="transactionHistory">
+                                <!-- Transaction history will be populated -->
+                            </div>
+
+                            <!-- Credit Usage Chart -->
+                            <div class="mt-6">
+                                <h5 class="font-semibold text-lg mb-3">Credit Usage</h5>
+                                <div class="bg-gray-50 rounded-lg p-4">
+                                    <div class="flex justify-between text-sm mb-2">
+                                        <span>Used: ₨ 23,450</span>
+                                        <span>Limit: ₨ 50,000</span>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-3">
+                                        <div class="credit-progress bg-orange-500 h-3 rounded-full" style="width: 47%"></div>
+                                    </div>
+                                    <div class="text-xs text-gray-500 mt-1">47% of credit limit used</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Payment Modal -->
+        <div id="paymentModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl max-w-md w-full p-6">
+                <h3 class="text-lg font-semibold mb-4">Add Payment</h3>
+                <form id="paymentForm">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Customer</label>
+                            <input type="text" id="paymentCustomer" class="w-full p-2 border border-gray-300 rounded-lg bg-gray-100" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Current Balance</label>
+                            <input type="text" id="paymentCurrentBalance" class="w-full p-2 border border-gray-300 rounded-lg bg-gray-100" readonly>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Payment Amount</label>
+                            <input type="number" id="paymentAmount" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+                            <select id="paymentMethod" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                                <option value="cash">Cash</option>
+                                <option value="bank">Bank Transfer</option>
+                                <option value="cheque">Cheque</option>
+                                <option value="online">Online Payment</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                            <textarea id="paymentNotes" rows="2" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"></textarea>
+                        </div>
+                    </div>
+                    <div class="flex space-x-3 mt-6">
+                        <button type="button" id="cancelPayment" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Cancel</button>
+                        <button type="submit" class="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">Add Payment</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Customer Modal -->
+        <div id="customerModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl max-w-md w-full p-6">
+                <h3 class="text-lg font-semibold mb-4">Add New Customer</h3>
+                <form id="customerForm">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Business Name</label>
+                            <input type="text" id="customerBusinessName" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Contact Person</label>
+                            <input type="text" id="customerContactPerson" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                            <input type="tel" id="customerPhone" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="customerEmail" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Address</label>
+                            <textarea id="customerAddress" rows="2" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Credit Limit</label>
+                            <input type="number" id="customerCreditLimit" class="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" value="25000">
+                        </div>
+                    </div>
+                    <div class="flex space-x-3 mt-6">
+                        <button type="button" id="cancelCustomer" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">Cancel</button>
+                        <button type="submit" class="flex-1 px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">Add Customer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-800 text-white py-8 mt-16">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-gray-300">&copy; 2024 Business Manager. Empowering local businesses with smart inventory management.</p>
+        </div>
+    </footer>
+
+    <script src="main.js"></script>
+</body>
+</html>
